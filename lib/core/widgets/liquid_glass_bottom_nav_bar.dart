@@ -1,72 +1,39 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:trust_tracker_flutter/generated/app_localizations.dart';
 
-/// Design tokens for the liquid glass bottom navigation bar.
+/// Design tokens for the flat bottom navigation bar.
 class _NavBarThemeTokens {
-  final Color glassColor;
+  final Color backgroundColor;
+  final Color borderColor;
   final Color selectedColor;
   final Color unselectedIconColor;
   final Color unselectedLabelColor;
-  final Color indicatorColor;
-  final double blur;
-  final double thickness;
-  final double refractiveIndex;
-  final double lightIntensity;
-  final double ambientRim;
 
   const _NavBarThemeTokens({
-    required this.glassColor,
+    required this.backgroundColor,
+    required this.borderColor,
     required this.selectedColor,
     required this.unselectedIconColor,
     required this.unselectedLabelColor,
-    required this.indicatorColor,
-    required this.blur,
-    required this.thickness,
-    required this.refractiveIndex,
-    required this.lightIntensity,
-    required this.ambientRim,
   });
 
   factory _NavBarThemeTokens.resolve(BuildContext context, ColorScheme cs) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    // Resolve selected accent color to ensure readability across all 5 accents
     final selectedColor = _resolveSelectedColor(cs.primary, isDark);
 
-    // Dark Mode: Translucent neutral charcoal (approx #1E1E22 at ~85% opacity)
-    // Light Mode: Translucent white (approx #FFFFFF at ~85% opacity)
-    // The surface stays neutral and never becomes flooded by the accent color.
-    final glassColor = isDark
-        ? const Color(0xD91E1E22)
-        : const Color(0xD9FFFFFF);
-
-    // Restrained accent-tinted indicator background (12–16% opacity)
-    final indicatorColor = cs.primary.withValues(alpha: isDark ? 0.16 : 0.12);
-
-    // Unselected tabs: muted neutral grey (#A3A3A3 / #B0B0B0 in dark mode)
-    final unselectedIconColor = isDark
-        ? const Color(0xFFA3A3A3)
-        : const Color(0xFF667085);
-
-    final unselectedLabelColor = isDark
-        ? const Color(0xFFB0B0B0)
-        : const Color(0xFF667085);
-
     return _NavBarThemeTokens(
-      glassColor: glassColor,
+      backgroundColor: cs.surface,
+      borderColor: isDark
+          ? cs.outlineVariant.withValues(alpha: 0.28)
+          : cs.outlineVariant.withValues(alpha: 0.45),
       selectedColor: selectedColor,
-      unselectedIconColor: unselectedIconColor,
-      unselectedLabelColor: unselectedLabelColor,
-      indicatorColor: indicatorColor,
-      blur: isDark ? 16.0 : 14.0,
-      thickness: isDark ? 18.0 : 16.0,
-      refractiveIndex: isDark ? 1.16 : 1.14,
-      lightIntensity: isDark ? 0.40 : 0.35,
-      ambientRim: isDark ? 0.25 : 0.20,
+      unselectedIconColor: isDark
+          ? const Color(0xFFA3A3A3)
+          : const Color(0xFF667085),
+      unselectedLabelColor: isDark
+          ? const Color(0xFFB0B0B0)
+          : const Color(0xFF667085),
     );
   }
 
@@ -83,15 +50,9 @@ class _NavBarThemeTokens {
   }
 }
 
-/// The crystal-clear liquid-glass bottom navigation bar for Trust Tracker
-/// powered directly by `GlassTabBar.bottom` from `liquid_glass_widgets`.
-///
-/// Features:
-/// - Visually neutral translucent charcoal glass surface in dark mode.
-/// - Visually neutral translucent white glass surface in light mode.
-/// - Restrained accent-tinted selected tab indicator with zero neon bloom.
-/// - Precise dark-mode contrast hierarchy for icons, labels, and surfaces.
-/// - Smooth animated transitions between all five destinations.
+/// Flat bottom navigation bar with a 1px top hairline border, no active
+/// pill/indicator box, and filled+accent active icons vs outlined muted
+/// inactive icons.
 class LiquidGlassBottomNavBar extends StatelessWidget {
   final int selectedIndex;
   final void Function(int) onTap;
@@ -112,124 +73,144 @@ class LiquidGlassBottomNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = _NavBarThemeTokens.resolve(context, cs);
     final bottomInset = MediaQuery.of(context).padding.bottom;
-    final effectiveBottom = bottomInset > 0 ? bottomInset : 8.0;
 
-    // Neutral glass body settings: high clarity, zero neon saturation
-    final barSettings = LiquidGlassSettings(
-      glassColor: tokens.glassColor,
-      bodyMode: GlassBodyMode.clear,
-      frost: 0.0,
-      thickness: tokens.thickness,
-      blur: tokens.blur,
-      refractiveIndex: tokens.refractiveIndex,
-      chromaticAberration: 0.0,
-      lightIntensity: tokens.lightIntensity,
-      lightAngle: 0.75 * math.pi,
-      specularSharpness: GlassSpecularSharpness.medium,
-      ambientRim: tokens.ambientRim,
-      ambientStrength: 0.08,
-      saturation: 1.0,
-      glowIntensity: 0.0,
-    );
+    final items = <_NavItemData>[
+      _NavItemData(
+        icon: Icons.dashboard_outlined,
+        activeIcon: Icons.dashboard_rounded,
+        label: l10n.home,
+      ),
+      _NavItemData(
+        icon: Icons.receipt_long_outlined,
+        activeIcon: Icons.receipt_long_rounded,
+        label: l10n.activity,
+      ),
+      const _NavItemData(
+        icon: Icons.handshake_outlined,
+        activeIcon: Icons.handshake_rounded,
+        label: 'Debt / Lent',
+      ),
+      const _NavItemData(
+        icon: Icons.repeat_outlined,
+        activeIcon: Icons.repeat_rounded,
+        label: 'Subs',
+      ),
+      _NavItemData(
+        icon: Icons.settings_outlined,
+        activeIcon: Icons.settings_rounded,
+        label: l10n.settings,
+      ),
+    ];
 
-    // Subtle, restrained indicator settings
-    final indicatorSettings = LiquidGlassSettings(
-      glassColor: tokens.indicatorColor,
-      bodyMode: GlassBodyMode.clear,
-      frost: 0.0,
-      thickness: 14.0,
-      refractiveIndex: 1.15,
-      chromaticAberration: 0.0,
-      lightIntensity: 0.40,
-      lightAngle: 0.75 * math.pi,
-      specularSharpness: GlassSpecularSharpness.soft,
-      ambientRim: 0.20,
-      ambientStrength: 0.08,
-      saturation: 1.0,
-      glowIntensity: 0.0,
-    );
-
-    return Padding(
-      padding: EdgeInsets.only(bottom: effectiveBottom),
-      child: GlassTabBar.bottom(
-        selectedIndex: selectedIndex,
-        onTabSelected: (index) {
-          HapticFeedback.selectionClick();
-          onTap(index);
-        },
-        barHeight: 64,
-        barBorderRadius: 28,
-        horizontalPadding: 16,
-        verticalPadding: 8,
-        tabPadding: const EdgeInsets.symmetric(horizontal: 4),
-        quality: GlassQuality.premium,
-        enableBlend: true,
-        groupBackdrop: true,
-        settings: barSettings,
-        indicatorSettings: indicatorSettings,
-        showIndicator: true,
-        indicatorColor: tokens.indicatorColor,
-        indicatorBorderRadius: 20,
-        indicatorExpansion: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-        magnification: 1.0,
-        glowDuration: const Duration(milliseconds: 250),
-        glowBlurRadius: 8.0,
-        glowSpreadRadius: 0.0,
-        glowOpacity: 0.0,
-        interactionGlowColor: Colors.transparent,
-        interactionGlowRadius: 0.0,
-        pressScale: 1.02,
-        selectedIconColor: tokens.selectedColor,
-        selectedLabelColor: tokens.selectedColor,
-        selectedLabelStyle: TextStyle(
-          fontWeight: FontWeight.w700,
-          fontSize: 11,
-          letterSpacing: 0.1,
-          color: tokens.selectedColor,
+    return Container(
+      decoration: BoxDecoration(
+        color: tokens.backgroundColor,
+        border: Border(
+          top: BorderSide(
+            color: tokens.borderColor,
+            width: 1.0,
+          ),
         ),
-        unselectedIconColor: tokens.unselectedIconColor,
-        unselectedLabelColor: tokens.unselectedLabelColor,
-        unselectedLabelStyle: TextStyle(
-          fontWeight: FontWeight.w500,
-          fontSize: 10.5,
-          color: tokens.unselectedLabelColor,
+      ),
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: SizedBox(
+        height: 60,
+        child: Row(
+          children: [
+            for (int i = 0; i < items.length; i++)
+              Expanded(
+                child: _FlatNavItem(
+                  item: items[i],
+                  isSelected: selectedIndex == i,
+                  selectedColor: tokens.selectedColor,
+                  unselectedIconColor: tokens.unselectedIconColor,
+                  unselectedLabelColor: tokens.unselectedLabelColor,
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    onTap(i);
+                  },
+                ),
+              ),
+            if (onAddTap != null)
+              Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: IconButton(
+                  onPressed: () {
+                    HapticFeedback.mediumImpact();
+                    onAddTap!();
+                  },
+                  icon: Icon(
+                    Icons.add_circle_rounded,
+                    color: tokens.selectedColor,
+                    size: 28,
+                  ),
+                  tooltip: 'Add',
+                ),
+              ),
+          ],
         ),
-        extraButton: onAddTap != null
-            ? GlassTabBarExtraButton(
-                icon: const Icon(LucideIcons.plus, size: 24),
-                label: 'Add',
-                iconColor: tokens.selectedColor,
-                onTap: () {
-                  HapticFeedback.mediumImpact();
-                  onAddTap!();
-                },
-              )
-            : null,
-        tabs: [
-          GlassTab(
-            icon: const Icon(LucideIcons.layoutDashboard, size: 20),
-            activeIcon: const Icon(LucideIcons.layoutDashboard, size: 20),
-            label: l10n.home,
+      ),
+    );
+  }
+}
+
+class _NavItemData {
+  final IconData icon;
+  final IconData activeIcon;
+  final String label;
+
+  const _NavItemData({
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+  });
+}
+
+class _FlatNavItem extends StatelessWidget {
+  final _NavItemData item;
+  final bool isSelected;
+  final Color selectedColor;
+  final Color unselectedIconColor;
+  final Color unselectedLabelColor;
+  final VoidCallback onTap;
+
+  const _FlatNavItem({
+    required this.item,
+    required this.isSelected,
+    required this.selectedColor,
+    required this.unselectedIconColor,
+    required this.unselectedLabelColor,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = isSelected ? selectedColor : unselectedIconColor;
+    final labelColor = isSelected ? selectedColor : unselectedLabelColor;
+
+    return InkWell(
+      onTap: onTap,
+      splashColor: Colors.transparent,
+      highlightColor: Colors.transparent,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            isSelected ? item.activeIcon : item.icon,
+            size: 22,
+            color: color,
           ),
-          GlassTab(
-            icon: const Icon(LucideIcons.receipt, size: 20),
-            activeIcon: const Icon(LucideIcons.receipt, size: 20),
-            label: l10n.activity,
-          ),
-          const GlassTab(
-            icon: Icon(LucideIcons.handshake, size: 20),
-            activeIcon: Icon(LucideIcons.handshake, size: 20),
-            label: 'Debt / Lent',
-          ),
-          const GlassTab(
-            icon: Icon(LucideIcons.repeat, size: 20),
-            activeIcon: Icon(LucideIcons.repeat, size: 20),
-            label: 'Subs',
-          ),
-          GlassTab(
-            icon: const Icon(LucideIcons.settings, size: 20),
-            activeIcon: const Icon(LucideIcons.settings, size: 20),
-            label: l10n.settings,
+          const SizedBox(height: 3),
+          Text(
+            item.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+              color: labelColor,
+              letterSpacing: isSelected ? 0.1 : 0.0,
+            ),
           ),
         ],
       ),

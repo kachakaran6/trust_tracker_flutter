@@ -1,3 +1,4 @@
-• Biometric Security (TT_066): Resolved biometric cancellation handling with safe session termination and graceful PIN fallback.
-• Concurrency & Interruption: Prevented lock screen freezes and active prompt collisions during background transitions.
-• UI & Performance: Sleek interface polish, refined light/dark themes, and full test suite verification.
+• Resolve TT_066 safe biometric cancellation handling and PIN fallback
+• Add Built with love by Samyukt with link and dynamic version
+• Eliminate 2.2px overflow on debt person item row
+• Merge: feat(ui) mobile UI overhaul with calm design system and Lucide icons
